@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Trail">
+<title>Trail Tracker</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+html { font-size: 16px; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  background: #f2f2f7;
+  color: #1c1c1e;
+  -webkit-font-smoothing: antialiased;
+  padding-bottom: env(safe-area-inset-bottom);
+  min-height: 100vh;
+}
+.app { max-width: 600px; margin: 0 auto; }
+
+.hdr {
+  background: #fff;
+  padding: 14px 16px 10px;
+  padding-top: calc(14px + env(safe-area-inset-top));
+  border-bottom: 0.5px solid #c6c6c8;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+.hdr-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.hdr h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+.hdr .sub { font-size: 13px; color: #8e8e93; margin-top: 2px; }
+.sync-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #e5e5ea;
+  color: #636366;
+  white-space: nowrap;
+}
+.sync-pill.syncing { background: #fff4d6; color: #8b6914; }
+.sync-pill.synced { background: #d4f5d4; color: #1e6622; }
+.sync-pill.offline { background: #ffd6d6; color: #c41e3a; }
+.sync-pill.error { background: #ffd6d6; color: #c41e3a; }
+
+.tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 0.5px solid #c6c6c8;
+  position: sticky;
+  top: 70px;
+  z-index: 19;
+}
+.tab {
+  flex: 1;
+  padding: 12px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  border: none;
+  background: transparent;
+  color: #8e8e93;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  font-family: inherit;
+}
+.tab.active { color: #007aff; border-bottom-color: #007aff; }
+
+.wrap { padding: 12px; }
+.section-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 14px 4px 6px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  border: 0.5px solid #e5e5ea;
+}
+.card.today { border: 2px solid #007aff; }
+.card.done { background: #f0fdf4; }
+.card.modified { background: #fffbeb; }
+.card.skipped { opacity: 0.55; }
+.card-head { padding: 12px 14px; cursor: pointer; }
+.card-meta {
+  font-size: 11px;
+  color: #8e8e93;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+.card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1c1c1e;
+  line-height: 1.3;
+  margin-bottom: 2px;
+}
+.card-dur { font-size: 13px; color: #636366; }
+.badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.badge.high { background: #ffe8d6; color: #b8540b; }
+.badge.medium { background: #fff4d6; color: #8b6914; }
+.badge.low { background: #d4f5d4; color: #1e6622; }
+.badge.race { background: #ffd6d6; color: #c41e3a; }
+.badge.done { background: #34c759; color: #fff; }
+.badge.modified { background: #ff9500; color: #fff; }
+.badge.skipped { background: #8e8e93; color: #fff; }
+
+.detail {
+  padding: 14px;
+  border-top: 0.5px solid #e5e5ea;
+  background: #fafafa;
+}
+.det-sec { margin-bottom: 12px; }
+.det-sec:last-child { margin-bottom: 0; }
+.det-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 3px;
+}
+.det-txt {
+  font-size: 14px;
+  color: #1c1c1e;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.log {
+  background: #fff;
+  margin: 14px -14px -14px;
+  padding: 14px;
+  border-top: 0.5px solid #e5e5ea;
+}
+.log-h {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+.warn {
+  background: #ffd6d6;
+  color: #c41e3a;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+.st-btns { display: flex; gap: 6px; margin-bottom: 12px; }
+.st-btn {
+  flex: 1;
+  padding: 10px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  color: #1c1c1e;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.st-btn.active.done { background: #34c759; color: #fff; border-color: #34c759; }
+.st-btn.active.modified { background: #ff9500; color: #fff; border-color: #ff9500; }
+.st-btn.active.skipped { background: #8e8e93; color: #fff; border-color: #8e8e93; }
+
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.field { display: flex; flex-direction: column; }
+.field label {
+  font-size: 11px;
+  color: #6c6c70;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+.field input, .field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  color: #1c1c1e;
+  border-radius: 8px;
+  font-family: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.field textarea { min-height: 60px; resize: vertical; }
+.field input:focus, .field textarea:focus { outline: none; border-color: #007aff; }
+
+.filters { display: flex; gap: 8px; margin-bottom: 8px; }
+.filters select {
+  flex: 1;
+  padding: 10px 32px 10px 12px;
+  font-size: 14px;
+  border: 1px solid #d1d1d6;
+  background: #fff;
+  border-radius: 8px;
+  font-family: inherit;
+  color: #1c1c1e;
+  -webkit-appearance: none;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%238e8e93' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+
+.daily {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 16px 0;
+  border: 0.5px solid #e5e5ea;
+}
+.daily h3 {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 10px;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.stat {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  border: 0.5px solid #e5e5ea;
+}
+.stat-label {
+  font-size: 11px;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.stat-val { font-size: 26px; font-weight: 700; line-height: 1; color: #1c1c1e; }
+.stat-sub { font-size: 11px; color: #8e8e93; margin-top: 4px; }
+.bar-bg { height: 4px; background: #e5e5ea; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.bar-fg { height: 100%; background: #007aff; border-radius: 2px; }
+
+.chart {
+  background: #fff;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  border: 0.5px solid #e5e5ea;
+}
+.chart-h {
+  font-size: 11px;
+  color: #6c6c70;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+.bars > div {
+  flex: 1;
+  background: #e5e5ea;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+.bars > div.low { background: #34c759; }
+.bars > div.mid { background: #ffcc00; }
+.bars > div.high { background: #ff3b30; }
+.x-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #8e8e93;
+  margin-top: 6px;
+}
+.legend {
+  display: flex;
+  gap: 12px;
+  font-size: 11px;
+  color: #636366;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+.vol-bars { display: flex; align-items: flex-end; gap: 2px; height: 80px; }
+.vol-bars .col { flex: 1; display: flex; gap: 1px; align-items: flex-end; }
+.vol-bars .planned {
+  flex: 1;
+  background: #e5e5ea;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+}
+.vol-bars .actual {
+  flex: 1;
+  background: #007aff;
+  min-height: 0;
+  border-radius: 2px 2px 0 0;
+}
+
+.btn {
+  width: 100%;
+  padding: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-top: 8px;
+}
+.btn-pri { background: #007aff; color: #fff; }
+.btn-sec { background: #fff; color: #007aff; border: 1px solid #007aff; }
+.btn-dan { background: #fff; color: #ff3b30; border: 1px solid #ff3b30; }
+.btn:active { opacity: 0.7; }
+
+.help {
+  font-size: 12px;
+  color: #8e8e93;
+  margin: 8px 4px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #8e8e93;
+  font-size: 15px;
+  background: #fff;
+  border-radius: 12px;
+  border: 0.5px solid #e5e5ea;
+}
+
+.loading {
+  text-align: center;
+  padding: 60px 20px;
+  color: #8e8e93;
+}
+
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="hdr">
+    <div class="hdr-row">
+      <div>
+        <h1>Trail Tracker</h1>
+        <div class="sub" id="sub">Hochrhön · 13.09.2026</div>
+      </div>
+      <div class="sync-pill" id="sync-pill">···</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="today" onclick="switchTab('today')">Today</button>
+    <button class="tab" data-tab="plan" onclick="switchTab('plan')">Plan</button>
+    <button class="tab" data-tab="stats" onclick="switchTab('stats')">Stats</button>
+  </div>
+
+  <div class="wrap">
+    <div id="tab-today" class="tab-content active"><div class="loading">Loading…</div></div>
+    <div id="tab-plan" class="tab-content"></div>
+    <div id="tab-stats" class="tab-content"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+var SESSIONS = [{"id": "#001", "date": "25.05.2026", "day": "Mon", "week": 1, "phase": "Base", "type": "Easy Run", "detail": "Easy run, flat or rolling, comfortable conversation pace", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "Light upper/skill OK same day; avoid heavy lower"}, {"id": "#002", "date": "26.05.2026", "day": "Tue", "week": 1, "phase": "Base", "type": "CrossFit / Rest", "detail": "CrossFit class OR rest day. Heavy lower-body OK today.", "duration": "60 min", "target": "CF intensity as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#003", "date": "27.05.2026", "day": "Wed", "week": 1, "phase": "Base", "type": "Quality — Hill Strides", "detail": "WU 15 min easy. 8 × 20 sec hill strides (5–7% grade, strong but controlled, NOT max). Walk down recovery. CD 15 min easy.", "duration": "45–50 min / ~7 km", "target": "Strides by effort | Recovery walk", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 24h before/after"}, {"id": "#004", "date": "28.05.2026", "day": "Thu", "week": 1, "phase": "Base", "type": "CrossFit / Rest", "detail": "CrossFit (skill, upper body, or metcon w/o impact). NO heavy lower, no plyo.", "duration": "60 min", "target": "CF — light lower", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Light upper/skill only"}, {"id": "#005", "date": "29.05.2026", "day": "Fri", "week": 1, "phase": "Base", "type": "Easy Run or Bike", "detail": "Recovery run easy, shortened to balance increased long run OR 30 min Bike Z2 if Achilles stiff", "duration": "30 min / ~5 km", "target": "Pace 6:10–6:25 | HR <135", "carbDay": "MEDIUM", "pre": "Banana + coffee 15–30 min before.", "during": "Water only.", "post": "Normal meal within 60 min.", "cfStatus": "AM CF + PM run OK"}, {"id": "#006", "date": "30.05.2026", "day": "Sat", "week": 1, "phase": "Base", "type": "CrossFit / Rest", "detail": "CrossFit OR full rest. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#007", "date": "31.05.2026", "day": "Sun", "week": 1, "phase": "Base", "type": "Long Run", "detail": "Steady long run, flat or gently rolling. Stay easy throughout.", "duration": "90 min / ~14 km", "target": "Pace 6:00–6:20 | HR <145", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "45 g carbs/hr = 1 gel every 30 min. Water every 15–20 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "01.06.2026", "day": "Mon", "week": 2, "phase": "Base", "type": "Rest / Mobility", "detail": "Full rest OR 20 min mobility + eccentric calf raises (3×15 each leg, slow)", "duration": "20 min mobility", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#008", "date": "02.06.2026", "day": "Tue", "week": 2, "phase": "Base", "type": "Easy Run", "detail": "Easy run, find a rolling route in/near Künzell", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK (upper/skill CF)"}, {"id": "#009", "date": "03.06.2026", "day": "Wed", "week": 2, "phase": "Base", "type": "CrossFit", "detail": "CrossFit class. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#010", "date": "04.06.2026", "day": "Thu", "week": 2, "phase": "Base", "type": "Quality — Hill Repeats", "detail": "WU 15 min easy. 6 × 60 sec uphill effort (Z4 effort, ~5–8% grade). Jog/walk down recovery (90 sec). CD 15 min easy.", "duration": "50 min / ~7.5 km", "target": "Reps by effort | HR 160–170", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower today & 24h after"}, {"id": "#011", "date": "05.06.2026", "day": "Fri", "week": 2, "phase": "Base", "type": "CrossFit / Easy Bike", "detail": "CrossFit upper/gymnastics OR 40 min Bike Z2", "duration": "40–60 min", "target": "Bike HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#012", "date": "06.06.2026", "day": "Sat", "week": 2, "phase": "Base", "type": "Easy Run", "detail": "Easy run, flat", "duration": "40 min / ~6.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#013", "date": "07.06.2026", "day": "Sun", "week": 2, "phase": "Base", "type": "Long Run", "detail": "Long run in Rhön with first hill exposure. Walk all very steep sections — focus on form.", "duration": "95 min / ~15 km / ~150 hm", "target": "Pace 6:10–6:30 on flats | HR <150", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "45 g carbs/hr = 1 gel every 30 min. Water every 15–20 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "08.06.2026", "day": "Mon", "week": 3, "phase": "Base", "type": "Rest / Mobility", "detail": "Full rest + mobility + eccentric calf protocol", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#014", "date": "09.06.2026", "day": "Tue", "week": 3, "phase": "Base", "type": "Easy Run", "detail": "Easy run rolling", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#015", "date": "10.06.2026", "day": "Wed", "week": 3, "phase": "Base", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#016", "date": "11.06.2026", "day": "Thu", "week": 3, "phase": "Base", "type": "Quality — Tempo on Rolling", "detail": "WU 15 min easy. 2 × 8 min @ Tempo (Z4) on rolling terrain, 3 min easy jog between. CD 10 min.", "duration": "55 min / ~9 km", "target": "Tempo 4:50–5:00 | HR 160–170", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower today & 24h after"}, {"id": "#017", "date": "12.06.2026", "day": "Fri", "week": 3, "phase": "Base", "type": "CrossFit / Easy Bike", "detail": "CrossFit upper/skill OR 45 min Bike Z2", "duration": "45–60 min", "target": "Bike HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "", "date": "13.06.2026", "day": "Sat", "week": 3, "phase": "Base", "type": "BLOCKED", "detail": "⚠️ DATE BLOCKED (13.06.). Originally planned: Easy Run. SKIP or reschedule.", "duration": "—", "target": "—", "carbDay": "—", "pre": "—", "during": "—", "post": "—", "cfStatus": "BLOCKED"}, {"id": "#018", "date": "14.06.2026", "day": "Sun", "week": 3, "phase": "Base", "type": "Long Run", "detail": "Rhön long run, rolling, walk steep sections", "duration": "105 min / ~16 km / ~250 hm", "target": "Pace 6:10–6:30 on flats | HR <150", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "60 g carbs/hr = 1 gel every 22–25 min. Water every 15 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "15.06.2026", "day": "Mon", "week": 4, "phase": "Base", "type": "Rest", "detail": "Full rest", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#019", "date": "16.06.2026", "day": "Tue", "week": 4, "phase": "Base", "type": "Easy Run", "detail": "Short easy", "duration": "35 min / ~6 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#020", "date": "17.06.2026", "day": "Wed", "week": 4, "phase": "Base", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#021", "date": "18.06.2026", "day": "Thu", "week": 4, "phase": "Base", "type": "TEST — Tempo 5k", "detail": "WU 20 min easy + 4 strides. TEST: 5 km @ best sustainable Tempo effort (flat route, GPS measured). CD 15 min easy. RECORD avg pace, avg HR, splits.", "duration": "60 min / ~10 km", "target": "TEST EFFORT", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#022", "date": "19.06.2026", "day": "Fri", "week": 4, "phase": "Base", "type": "Rest / Easy Bike", "detail": "Full rest OR 30 min easy spin", "duration": "30 min Bike", "target": "HR <130", "carbDay": "MEDIUM", "pre": "Banana + coffee 15–30 min before.", "during": "Water only.", "post": "30 g protein + carbs within 60 min.", "cfStatus": "Rest day"}, {"id": "#023", "date": "20.06.2026", "day": "Sat", "week": 4, "phase": "Base", "type": "CrossFit / Rest", "detail": "Light CF (upper/skill) OR rest", "duration": "45 min", "target": "Light", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Light upper/skill only"}, {"id": "#024", "date": "21.06.2026", "day": "Sun", "week": 4, "phase": "Base", "type": "Long Run", "detail": "Easy long run, no hills focus, recovery feel", "duration": "85 min / ~13 km", "target": "Pace 6:10–6:30 | HR <145", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "45 g carbs/hr = 1 gel every 30 min. Water every 15–20 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "22.06.2026", "day": "Mon", "week": 5, "phase": "Build", "type": "Rest / Mobility", "detail": "Rest + mobility", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#025", "date": "23.06.2026", "day": "Tue", "week": 5, "phase": "Build", "type": "Easy Run", "detail": "Easy rolling", "duration": "55 min / ~9 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#026", "date": "24.06.2026", "day": "Wed", "week": 5, "phase": "Build", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#027", "date": "25.06.2026", "day": "Thu", "week": 5, "phase": "Build", "type": "Quality — Hill Repeats", "detail": "WU 15 min. 8 × 90 sec uphill @ Z4 effort (5–8% grade). Walk down recovery (~2 min). CD 10 min.", "duration": "60 min / ~9 km", "target": "Effort-based | HR 160–172", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#028", "date": "26.06.2026", "day": "Fri", "week": 5, "phase": "Build", "type": "CrossFit / Bike", "detail": "CF upper/skill OR 50 min Bike Z2", "duration": "50–60 min", "target": "Bike HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#029", "date": "27.06.2026", "day": "Sat", "week": 5, "phase": "Build", "type": "Easy Run", "detail": "Easy short", "duration": "40 min / ~6.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#030", "date": "28.06.2026", "day": "Sun", "week": 5, "phase": "Build", "type": "Long Run + Power-Hike", "detail": "Rhön long run with 1–2 sustained steep climbs. PRACTICE POWER-HIKING: hands on quads, head up, strong stride. Transition run→hike→run cleanly.", "duration": "100 min / ~15 km / ~300 hm", "target": "Run pace 6:10–6:30 | Hike 4–5 km/h", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "45 g carbs/hr = 1 gel every 30 min. Water every 15–20 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "29.06.2026", "day": "Mon", "week": 6, "phase": "Build", "type": "Rest / Mobility", "detail": "Rest", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#031", "date": "30.06.2026", "day": "Tue", "week": 6, "phase": "Build", "type": "Easy Run", "detail": "Easy rolling", "duration": "55 min / ~9 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#032", "date": "01.07.2026", "day": "Wed", "week": 6, "phase": "Build", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#033", "date": "02.07.2026", "day": "Thu", "week": 6, "phase": "Build", "type": "Quality — Hill Tempo", "detail": "WU 15 min. 3 × 6 min @ Tempo effort on uphill grade (continuous climb if possible). Jog down recovery (3 min). CD 10 min.", "duration": "60 min / ~9 km", "target": "Effort-based | HR 160–170", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#034", "date": "03.07.2026", "day": "Fri", "week": 6, "phase": "Build", "type": "CrossFit / Bike", "detail": "CF upper/skill OR 45 min Bike Z2 + 20 min Row Z2", "duration": "45–60 min", "target": "HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#035", "date": "04.07.2026", "day": "Sat", "week": 6, "phase": "Build", "type": "Easy Run", "detail": "Easy", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "", "date": "05.07.2026", "day": "Sun", "week": 6, "phase": "Build", "type": "BLOCKED", "detail": "⚠️ DATE BLOCKED (05.07.). Originally planned: Long Run. SKIP or reschedule.", "duration": "—", "target": "—", "carbDay": "—", "pre": "—", "during": "—", "post": "—", "cfStatus": "BLOCKED"}, {"id": "", "date": "06.07.2026", "day": "Mon", "week": 7, "phase": "Build", "type": "Rest / Mobility", "detail": "Rest", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#036", "date": "07.07.2026", "day": "Tue", "week": 7, "phase": "Build", "type": "Easy Run", "detail": "Easy rolling", "duration": "55 min / ~9 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#037", "date": "08.07.2026", "day": "Wed", "week": 7, "phase": "Build", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#038", "date": "09.07.2026", "day": "Thu", "week": 7, "phase": "Build", "type": "Quality — Hill Repeats Long", "detail": "WU 15 min. 6 × 2 min uphill @ Z4 effort. Jog/walk down (2 min). CD 10 min.", "duration": "60 min / ~9 km", "target": "Effort-based | HR 160–172", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#039", "date": "10.07.2026", "day": "Fri", "week": 7, "phase": "Build", "type": "Easy Run + Strides", "detail": "Easy + 6 × 20 sec strides flat", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#040", "date": "11.07.2026", "day": "Sat", "week": 7, "phase": "Build", "type": "Long Run (shifted)", "detail": "LONG RUN moved to Saturday. Rhön, rolling-hilly.", "duration": "115 min / ~17.5 km / ~400 hm", "target": "Pace 6:10–6:30 | HR <150", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "60 g carbs/hr = 1 gel every 22–25 min. Water every 15 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "#041", "date": "12.07.2026", "day": "Sun", "week": 7, "phase": "Build", "type": "BLOCKED — Travel/Off", "detail": "No training (blocked: 05.07.2026)", "duration": "—", "target": "—", "carbDay": "MEDIUM", "pre": "Banana + coffee 15–30 min before.", "during": "Water only.", "post": "30 g protein + carbs within 60 min.", "cfStatus": "BLOCKED"}, {"id": "", "date": "13.07.2026", "day": "Mon", "week": 8, "phase": "Build", "type": "Rest", "detail": "Rest", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#042", "date": "14.07.2026", "day": "Tue", "week": 8, "phase": "Build", "type": "Easy Run", "detail": "Easy", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#043", "date": "15.07.2026", "day": "Wed", "week": 8, "phase": "Build", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#044", "date": "16.07.2026", "day": "Thu", "week": 8, "phase": "Build", "type": "Quality — Light Hill Strides", "detail": "WU 15 min. 10 × 30 sec hill strides (controlled, not max). CD 15 min easy.", "duration": "50 min / ~7.5 km", "target": "Strides controlled", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 24h before/after"}, {"id": "#045", "date": "17.07.2026", "day": "Fri", "week": 8, "phase": "Build", "type": "CrossFit / Bike", "detail": "CF upper OR 40 min Bike", "duration": "40–60 min", "target": "HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#046", "date": "18.07.2026", "day": "Sat", "week": 8, "phase": "Build", "type": "Easy Run", "detail": "Easy", "duration": "40 min / ~6.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#047", "date": "19.07.2026", "day": "Sun", "week": 8, "phase": "Build", "type": "Long Run", "detail": "Easy long run, less elevation than W6/W7. Recovery feel.", "duration": "90 min / ~14 km / ~200 hm", "target": "Pace 6:10–6:30 | HR <145", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "45 g carbs/hr = 1 gel every 30 min. Water every 15–20 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "20.07.2026", "day": "Mon", "week": 9, "phase": "Build", "type": "Rest / Mobility", "detail": "Rest", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#048", "date": "21.07.2026", "day": "Tue", "week": 9, "phase": "Build", "type": "Easy Run", "detail": "Easy rolling", "duration": "60 min / ~10 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#049", "date": "22.07.2026", "day": "Wed", "week": 9, "phase": "Build", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#050", "date": "23.07.2026", "day": "Thu", "week": 9, "phase": "Build", "type": "Quality — Hill Tempo", "detail": "WU 15 min. 4 × 5 min @ Tempo on uphill. 2 min recovery. CD 10 min.", "duration": "60 min / ~9 km", "target": "Effort-based | HR 160–170", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#051", "date": "24.07.2026", "day": "Fri", "week": 9, "phase": "Build", "type": "CrossFit / Bike", "detail": "CF upper/skill OR 45 min Bike Z2", "duration": "45–60 min", "target": "HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#052", "date": "25.07.2026", "day": "Sat", "week": 9, "phase": "Build", "type": "Easy Run", "detail": "Easy", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#053", "date": "26.07.2026", "day": "Sun", "week": 9, "phase": "Build", "type": "Long Run — Race Sim 1", "detail": "RACE SIM: Rhön, target similar profile. 18 km @ goal effort. Practice fueling: 1 gel every 30 min, sip water every 15 min.", "duration": "130 min / ~18 km / ~500 hm", "target": "Effort = projected race effort | HR <155", "carbDay": "HIGH", "pre": "T-2.5h: Standard race breakfast (80 g oats, 30 g whey, Skyr, banana, coffee). 500 ml water + electrolytes.\nT-30min: 1 gel + 200 ml water.", "during": "TEST RACE PROTOCOL: 60–75 g carbs/hr. Gels every 22–25 min. Practice exactly as you will race. Note any GI feedback.", "post": "Within 30 min: 30 g whey + banana + bread. Full meal within 2h. Rehydrate with electrolytes.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "27.07.2026", "day": "Mon", "week": 10, "phase": "Specific", "type": "Rest / Mobility", "detail": "Rest", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#054", "date": "28.07.2026", "day": "Tue", "week": 10, "phase": "Specific", "type": "Easy Run", "detail": "Easy rolling", "duration": "60 min / ~10 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#055", "date": "29.07.2026", "day": "Wed", "week": 10, "phase": "Specific", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK. Last \"heavy lower\" day of the week.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#056", "date": "30.07.2026", "day": "Thu", "week": 10, "phase": "Specific", "type": "Quality — Hill Repeats Mixed", "detail": "WU 15 min. 5 × 90 sec uphill Z4 + 3 × 30 sec uphill strides. Walk down recovery. CD 10 min.", "duration": "65 min / ~10 km", "target": "Effort-based", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#057", "date": "31.07.2026", "day": "Fri", "week": 10, "phase": "Specific", "type": "Easy Run + Strides", "detail": "Easy + 6 × 20 sec strides", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#058", "date": "01.08.2026", "day": "Sat", "week": 10, "phase": "Specific", "type": "Short Quality — Race Pace", "detail": "10 min easy WU. 20 min @ projected race effort on rolling/hilly terrain. 10 min CD.", "duration": "40 min / ~6.5 km", "target": "Race-pace effort", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Light upper/skill only"}, {"id": "#059", "date": "02.08.2026", "day": "Sun", "week": 10, "phase": "Specific", "type": "Long Run", "detail": "Long Rhön run. Race-profile mimicry: front-load climbs first 60–70%, then steady/flat.", "duration": "140 min / ~21 km / ~550 hm", "target": "Effort-based | HR <155", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "75 g carbs/hr (race rate) = 1 gel every 20–22 min. Add banana or Cola if available. Water every 15 min. Electrolytes hourly.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "03.08.2026", "day": "Mon", "week": 11, "phase": "Specific", "type": "Rest", "detail": "Rest", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#060", "date": "04.08.2026", "day": "Tue", "week": 11, "phase": "Specific", "type": "Easy Run", "detail": "Easy rolling", "duration": "60 min / ~10 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#061", "date": "05.08.2026", "day": "Wed", "week": 11, "phase": "Specific", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#062", "date": "06.08.2026", "day": "Thu", "week": 11, "phase": "Specific", "type": "Quality — Hill Tempo", "detail": "WU 15. 3 × 8 min Tempo on rolling/hilly. 3 min recovery. CD 10.", "duration": "70 min / ~11 km", "target": "Tempo effort", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#063", "date": "07.08.2026", "day": "Fri", "week": 11, "phase": "Specific", "type": "Easy Run", "detail": "Easy flat", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#064", "date": "08.08.2026", "day": "Sat", "week": 11, "phase": "Specific", "type": "Medium-Long Run", "detail": "Saturday: rolling run with power-hike practice on steep parts", "duration": "75 min / ~12 km / ~250 hm", "target": "Easy-Steady", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "Water. Optional 1 gel at 45 min if it feels useful (gut training).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Light upper/skill only"}, {"id": "#065", "date": "09.08.2026", "day": "Sun", "week": 11, "phase": "Specific", "type": "Long Run", "detail": "Sunday back-to-back: Rhön, race profile", "duration": "140 min / ~21 km / ~600 hm", "target": "Effort-based | HR <155", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "75 g carbs/hr (race rate) = 1 gel every 20–22 min. Add banana or Cola if available. Water every 15 min. Electrolytes hourly.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "10.08.2026", "day": "Mon", "week": 12, "phase": "Specific", "type": "Rest / Mobility", "detail": "Rest, eccentric calf protocol", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#066", "date": "11.08.2026", "day": "Tue", "week": 12, "phase": "Specific", "type": "Easy Run", "detail": "Easy rolling", "duration": "60 min / ~10 km", "target": "Pace 6:00–6:20 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#067", "date": "12.08.2026", "day": "Wed", "week": 12, "phase": "Specific", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#068", "date": "13.08.2026", "day": "Thu", "week": 12, "phase": "Specific", "type": "Quality — Hill Repeats Peak", "detail": "WU 15. 10 × 60 sec uphill @ Z4-Z5 effort. Walk down. CD 10.", "duration": "65 min / ~10 km", "target": "Effort-based | HR 165–175", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#069", "date": "14.08.2026", "day": "Fri", "week": 12, "phase": "Specific", "type": "Easy Run", "detail": "Easy + 4 strides", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#070", "date": "15.08.2026", "day": "Sat", "week": 12, "phase": "Specific", "type": "Short Easy Shake-out", "detail": "Very easy", "duration": "30 min / ~5 km", "target": "Pace 6:10–6:30", "carbDay": "MEDIUM", "pre": "Banana + coffee 15–30 min before.", "during": "Water only.", "post": "Normal meal within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#071", "date": "16.08.2026", "day": "Sun", "week": 12, "phase": "Specific", "type": "DRESS REHEARSAL", "detail": "RACE DRESS REHEARSAL: full kit (vest, gels, shoes you will race in). Rhön, race-similar profile. 25 km @ projected race effort. Test fueling exactly as planned for race day.", "duration": "170–180 min / ~25 km / ~600–700 hm", "target": "Race effort | HR <155", "carbDay": "HIGH", "pre": "T-2.5h: Standard race breakfast (80 g oats, 30 g whey, Skyr, banana, coffee). 500 ml water + electrolytes.\nT-30min: 1 gel + 200 ml water.", "during": "TEST RACE PROTOCOL: 60–75 g carbs/hr. Gels every 22–25 min. Practice exactly as you will race. Note any GI feedback.", "post": "Within 30 min: 30 g whey + banana + bread. Full meal within 2h. Rehydrate with electrolytes.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "17.08.2026", "day": "Mon", "week": 13, "phase": "Specific", "type": "Rest", "detail": "Rest, full", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#072", "date": "18.08.2026", "day": "Tue", "week": 13, "phase": "Specific", "type": "Easy Run", "detail": "Very easy short", "duration": "40 min / ~6.5 km", "target": "Pace 6:10–6:30 | HR <140", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#073", "date": "19.08.2026", "day": "Wed", "week": 13, "phase": "Specific", "type": "CrossFit", "detail": "CrossFit. Heavy lower OK.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Heavy lower OK"}, {"id": "#074", "date": "20.08.2026", "day": "Thu", "week": 13, "phase": "Specific", "type": "Quality — Hill Strides", "detail": "WU 15. 8 × 45 sec hill strides controlled. CD 15.", "duration": "55 min / ~8.5 km", "target": "Controlled effort", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 24h before/after"}, {"id": "#075", "date": "21.08.2026", "day": "Fri", "week": 13, "phase": "Specific", "type": "CrossFit / Bike", "detail": "CF upper/skill OR 45 min Bike Z2", "duration": "45–60 min", "target": "HR 125–140", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before if doing CF.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill only"}, {"id": "#076", "date": "22.08.2026", "day": "Sat", "week": 13, "phase": "Specific", "type": "Easy Run", "detail": "Easy", "duration": "45 min / ~7.5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#077", "date": "23.08.2026", "day": "Sun", "week": 13, "phase": "Specific", "type": "Long Run", "detail": "Steady long run, moderate elevation. No hammering.", "duration": "110 min / ~17 km / ~300 hm", "target": "Pace easy-steady | HR <150", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "60 g carbs/hr = 1 gel every 22–25 min. Water every 15 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "24.08.2026", "day": "Mon", "week": 14, "phase": "Taper", "type": "Rest / Mobility", "detail": "Rest", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#078", "date": "25.08.2026", "day": "Tue", "week": 14, "phase": "Taper", "type": "Easy Run", "detail": "Easy + 4 strides", "duration": "50 min / ~8 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK"}, {"id": "#079", "date": "26.08.2026", "day": "Wed", "week": 14, "phase": "Taper", "type": "CrossFit (last heavy)", "detail": "CrossFit. Last week heavy lower OK is permitted. Going forward keep CF lighter.", "duration": "60 min", "target": "CF as programmed", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Heavy lower OK (last time)"}, {"id": "#080", "date": "27.08.2026", "day": "Thu", "week": 14, "phase": "Taper", "type": "Quality — Race-Pace", "detail": "WU 15. 4 × 4 min @ projected race effort with 2 min easy between. CD 10.", "duration": "55 min / ~8.5 km", "target": "Race effort", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#081", "date": "28.08.2026", "day": "Fri", "week": 14, "phase": "Taper", "type": "Easy Run", "detail": "Easy", "duration": "40 min / ~6.5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK (light CF only)"}, {"id": "#082", "date": "29.08.2026", "day": "Sat", "week": 14, "phase": "Taper", "type": "CrossFit / Rest", "detail": "Light CF (upper/skill ONLY now)", "duration": "45 min", "target": "Light", "carbDay": "MEDIUM", "pre": "Banana (or apple) 15–30 min before. 20 g whey shake 5 min before if heavy lower programmed.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min (e.g. whey shake + banana + 2 slices bread, or normal breakfast).", "cfStatus": "Light upper/skill ONLY"}, {"id": "#083", "date": "30.08.2026", "day": "Sun", "week": 14, "phase": "Taper", "type": "Long Run", "detail": "Last meaningful long run. Rhön, moderate elevation.", "duration": "120 min / ~18 km / ~350 hm", "target": "Pace easy-steady | HR <150", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "60 g carbs/hr = 1 gel every 22–25 min. Water every 15 min.", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "", "date": "31.08.2026", "day": "Mon", "week": 15, "phase": "Taper", "type": "Rest", "detail": "Rest", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#084", "date": "01.09.2026", "day": "Tue", "week": 15, "phase": "Taper", "type": "Easy Run + Strides", "detail": "Easy + 6 × 20 sec strides", "duration": "40 min / ~6.5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "AM CF + PM run OK (light CF)"}, {"id": "#085", "date": "02.09.2026", "day": "Wed", "week": 15, "phase": "Taper", "type": "CrossFit (light)", "detail": "CF UPPER/SKILL ONLY. No heavy lower this week.", "duration": "45 min", "target": "Light upper/skill", "carbDay": "MEDIUM", "pre": "Banana 15–30 min before. 20 g whey shake 5 min before.", "during": "Water only.", "post": "30 g protein + 40–60 g carbs within 60 min.", "cfStatus": "Light upper/skill ONLY"}, {"id": "#086", "date": "03.09.2026", "day": "Thu", "week": 15, "phase": "Taper", "type": "Quality — Short Sharp", "detail": "WU 15. 5 × 90 sec @ race-pace-to-tempo effort, 2 min recovery. CD 10.", "duration": "50 min / ~8 km", "target": "Race-tempo effort", "carbDay": "HIGH", "pre": "T-60min: 1 banana + 30 g oats with honey OR 1 slice bread with honey/jam + coffee. ~50 g carbs. Hydrate (500 ml).\nT-15min: optional 1/2 gel if session is >60 min.", "during": "Water. If session >75 min total, 1 gel mid-workout (~25 g carbs).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread/honey OR full meal if lunchtime. ~30 g protein + 60–80 g carbs.", "cfStatus": "Avoid heavy lower 48h before & 24h after"}, {"id": "#087", "date": "04.09.2026", "day": "Fri", "week": 15, "phase": "Taper", "type": "Easy Run", "detail": "Easy short", "duration": "30 min / ~5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "Rest CF OR light skill only"}, {"id": "", "date": "05.09.2026", "day": "Sat", "week": 15, "phase": "Taper", "type": "Rest / Mobility", "detail": "Rest, mobility, eccentric calf", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#088", "date": "06.09.2026", "day": "Sun", "week": 15, "phase": "Taper", "type": "Medium Run", "detail": "Easy medium run with a few rolling sections", "duration": "75 min / ~12 km / ~150 hm", "target": "Pace easy-steady | HR <145", "carbDay": "HIGH", "pre": "T-60–75min: 80 g oats + 1 banana + coffee. ~80 g carbs. 500 ml water with electrolytes.", "during": "Water. Optional 1 gel at 45 min if it feels useful (gut training).", "post": "Within 30 min: 30 g whey + banana + 2 slices bread with honey. Within 2h: full meal w/ 150–200 g lean protein + carbs (pasta/rice/potatoes) + veg. Rehydrate.", "cfStatus": "Rest day from CF"}, {"id": "#089", "date": "07.09.2026", "day": "Mon", "week": 16, "phase": "Taper", "type": "Easy Run", "detail": "Easy short, flat", "duration": "30 min / ~5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "Rest CF this week"}, {"id": "", "date": "08.09.2026", "day": "Tue", "week": 16, "phase": "Taper", "type": "Rest / Mobility", "detail": "Rest, mobility", "duration": "20 min", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#090", "date": "09.09.2026", "day": "Wed", "week": 16, "phase": "Taper", "type": "Easy Run + Strides", "detail": "Easy + 4 × 20 sec strides (sharpness)", "duration": "30 min / ~5 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + black coffee 15–30 min before. (Fasted OK if HR stays controlled and Achilles is quiet.)", "during": "Water only. No fueling needed under 60 min.", "post": "Normal breakfast/meal within 60 min. 30 g protein + carbs.", "cfStatus": "Rest day"}, {"id": "", "date": "10.09.2026", "day": "Thu", "week": 16, "phase": "Taper", "type": "Rest", "detail": "Rest, hydrate, eat normally", "duration": "—", "target": "—", "carbDay": "LOW", "pre": "—", "during": "—", "post": "Reduce carbs (~2–3 g/kg = 180–270 g). Keep protein high (170 g). Lots of vegetables. Hydrate.", "cfStatus": "Rest day"}, {"id": "#091", "date": "11.09.2026", "day": "Fri", "week": 16, "phase": "Taper", "type": "Shake-out", "detail": "Very easy + 3 strides. Race kit check.", "duration": "20 min / ~3 km", "target": "Pace 6:00–6:20", "carbDay": "MEDIUM", "pre": "Banana + coffee 15–30 min before.", "during": "Water only.", "post": "Normal meal within 60 min.", "cfStatus": "Rest day"}, {"id": "", "date": "12.09.2026", "day": "Sat", "week": 16, "phase": "Taper", "type": "Pre-Race Rest", "detail": "Travel/prep day. Walk if needed. Carb-load dinner.", "duration": "—", "target": "—", "carbDay": "HIGH (carb load)", "pre": "—", "during": "—", "post": "Carb-load dinner: 150 g pasta or rice, lean protein, low fat/fiber. 600 ml water + electrolytes through the day. NO alcohol.", "cfStatus": "Rest day"}, {"id": "#092", "date": "13.09.2026", "day": "Sun", "week": 16, "phase": "Taper", "type": "RACE DAY", "detail": "HOCHRHÖN BERG-TRAIL RUN — 29 km / ~800 hm. Target 3:00. Pace strategy: conservative first 8 km climbs (power-hike steepest), steady to km 20, push final 9 km on flat/downhill. Fuel every 30 min.", "duration": "~3:00 hours / 29 km / 800 hm", "target": "RACE EFFORT", "carbDay": "RACE", "pre": "T-3h: Standard oats breakfast (80 g oats, 30 g whey, Skyr, banana). Coffee. 500 ml water + electrolytes.\nT-30min: 1 gel + 200 ml water.", "during": "Target 75 g carbs/hr from km 5. 8 gels in vest (one every ~22 min). Use Cola + banana at stations as gel substitute when timing matches. Water at every station. Electrolytes hourly. Caffeinated gel at km 18–20.", "post": "Within 60 min: 30 g whey + banana + bread w/ honey or full meal. Rehydrate with electrolytes. Celebrate.", "cfStatus": "RACE"}];
+var API_URL = "https://script.google.com/macros/s/AKfycbxCUrLa8p0tmDwXIB52dvrxhMuJug3s4jFBuvC2VkTL0vnfut5-nIaBH4eqY8I60KId/exec";
+var LOCAL_KEY = "trailtracker_cache_v1";
+var QUEUE_KEY = "trailtracker_queue_v1";
+
+var STATE = {
+  results: {},
+  dayLogs: {},
+  filterWeek: "all",
+  filterPhase: "all",
+  expanded: {},
+  syncState: "loading",
+  queue: [],
+  initialLoaded: false
+};
+
+// ---------- Sync infrastructure ----------
+function setSyncState(state) {
+  STATE.syncState = state;
+  var pill = document.getElementById("sync-pill");
+  if (!pill) return;
+  pill.className = "sync-pill " + state;
+  var labels = {
+    loading: "Loading…",
+    syncing: "Saving…",
+    synced: "✓ Synced",
+    offline: "Offline",
+    error: "Error"
+  };
+  pill.textContent = labels[state] || state;
+}
+
+function loadCache() {
+  try {
+    var raw = localStorage.getItem(LOCAL_KEY);
+    if (raw) {
+      var p = JSON.parse(raw);
+      if (p.results) STATE.results = p.results;
+      if (p.dayLogs) STATE.dayLogs = p.dayLogs;
+    }
+    var qraw = localStorage.getItem(QUEUE_KEY);
+    if (qraw) STATE.queue = JSON.parse(qraw);
+  } catch (e) {}
+}
+function saveCache() {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify({
+      results: STATE.results,
+      dayLogs: STATE.dayLogs
+    }));
+    localStorage.setItem(QUEUE_KEY, JSON.stringify(STATE.queue));
+  } catch (e) {}
+}
+
+function fetchFromServer() {
+  setSyncState("loading");
+  return fetch(API_URL, {method: "GET"})
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (data.ok) {
+        STATE.results = data.results || {};
+        STATE.dayLogs = data.dayLogs || {};
+        STATE.initialLoaded = true;
+        saveCache();
+        setSyncState("synced");
+        renderActive();
+        // Flush queue if any
+        if (STATE.queue.length > 0) flushQueue();
+      } else {
+        setSyncState("error");
+        console.error("Server error:", data.error);
+      }
+    })
+    .catch(function(err) {
+      console.error("Fetch failed:", err);
+      setSyncState("offline");
+      renderActive();
+    });
+}
+
+function pushToServer(payload) {
+  return fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify(payload),
+    headers: {"Content-Type": "text/plain"}
+  })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+      if (!data.ok) throw new Error(data.error || "Server error");
+      return data;
+    });
+}
+
+var pushTimer = null;
+function queueAndSync(payload) {
+  STATE.queue.push(payload);
+  saveCache();
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(flushQueue, 800);
+}
+
+function flushQueue() {
+  if (STATE.queue.length === 0) {
+    setSyncState("synced");
+    return;
+  }
+  setSyncState("syncing");
+  var items = STATE.queue.slice();
+  // Process sequentially to avoid races
+  var i = 0;
+  function next() {
+    if (i >= items.length) {
+      STATE.queue = STATE.queue.slice(items.length);
+      saveCache();
+      setSyncState("synced");
+      return;
+    }
+    pushToServer(items[i])
+      .then(function() {
+        i++;
+        next();
+      })
+      .catch(function(err) {
+        console.error("Push failed:", err);
+        setSyncState("offline");
+        // Keep items in queue for retry
+      });
+  }
+  next();
+}
+
+// ---------- Date utils ----------
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function todayStr() {
+  var d = new Date();
+  return pad(d.getDate()) + "." + pad(d.getMonth()+1) + "." + d.getFullYear();
+}
+function parseD(s) {
+  var p = s.split(".");
+  return new Date(parseInt(p[2],10), parseInt(p[1],10)-1, parseInt(p[0],10));
+}
+function daysToRace() {
+  var t = parseD(todayStr());
+  var r = new Date(2026, 8, 13);
+  return Math.ceil((r.getTime() - t.getTime()) / 86400000);
+}
+function sKey(s) { return s.id || (s.date + "|" + s.type); }
+function getRes(s) { return STATE.results[sKey(s)] || {}; }
+
+function isRun(s) {
+  var t = s.type.toLowerCase();
+  return t.indexOf("run") >= 0 || t.indexOf("quality") >= 0 || t.indexOf("test") >= 0
+    || t.indexOf("race sim") >= 0 || t.indexOf("dress rehearsal") >= 0
+    || t.indexOf("shake-out") >= 0 || t.indexOf("race day") >= 0 || t.indexOf("sharp") >= 0;
+}
+function isCF(s) { return s.type.indexOf("CrossFit") === 0; }
+function isRest(s) {
+  return ["Rest","Rest / Mobility","BLOCKED","Pre-Race Rest"].indexOf(s.type) >= 0;
+}
+function needsEle(s) {
+  var t = s.type.toLowerCase();
+  return t.indexOf("long") >= 0 || t.indexOf("hill") >= 0 || t.indexOf("race sim") >= 0
+    || t.indexOf("dress rehearsal") >= 0 || t.indexOf("race day") >= 0
+    || t.indexOf("medium") >= 0;
+}
+function needsSplits(s) {
+  var t = s.type.toLowerCase();
+  return t.indexOf("hill rep") >= 0 || t.indexOf("tempo") >= 0 || t.indexOf("test") >= 0
+    || t.indexOf("strides") >= 0 || t.indexOf("race-pace") >= 0 || t.indexOf("sharp") >= 0
+    || (t.indexOf("quality") >= 0 && t.indexOf("strides") < 0);
+}
+function extractKm(d) {
+  if (!d) return 0;
+  var m = d.match(/(\d+(?:[.,]\d+)?)\s*km/i);
+  return m ? parseFloat(m[1].replace(",", ".")) : 0;
+}
+function esc(s) {
+  if (s === null || s === undefined) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function escA(s) {
+  if (s === null || s === undefined) return "";
+  return String(s).replace(/&/g,"&amp;").replace(/'/g,"&#39;").replace(/"/g,"&quot;")
+    .replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function switchTab(name) {
+  var tabs = document.querySelectorAll(".tab");
+  for (var i = 0; i < tabs.length; i++) {
+    if (tabs[i].getAttribute("data-tab") === name) tabs[i].classList.add("active");
+    else tabs[i].classList.remove("active");
+  }
+  var contents = document.querySelectorAll(".tab-content");
+  for (var j = 0; j < contents.length; j++) {
+    if (contents[j].id === "tab-" + name) contents[j].classList.add("active");
+    else contents[j].classList.remove("active");
+  }
+  renderActive();
+}
+
+function activeTab() {
+  if (document.getElementById("tab-today").classList.contains("active")) return "today";
+  if (document.getElementById("tab-plan").classList.contains("active")) return "plan";
+  return "stats";
+}
+
+function renderActive() {
+  var t = activeTab();
+  if (t === "today") renderToday();
+  else if (t === "plan") renderPlan();
+  else renderStats();
+}
+
+function cardHtml(s, autoExpand) {
+  var key = sKey(s);
+  var r = getRes(s);
+  var status = r.status || "";
+  var isToday = (s.date === todayStr());
+  var expanded;
+  if (STATE.expanded.hasOwnProperty(key)) expanded = STATE.expanded[key];
+  else expanded = (autoExpand && isToday);
+
+  var carb = (s.carbDay || "").toLowerCase();
+  var carbClass = "medium";
+  if (carb.indexOf("high") >= 0) carbClass = "high";
+  else if (carb.indexOf("low") >= 0) carbClass = "low";
+  else if (carb.indexOf("race") >= 0) carbClass = "race";
+
+  var cls = "card";
+  if (status === "done") cls += " done";
+  else if (status === "modified") cls += " modified";
+  else if (status === "skipped") cls += " skipped";
+  if (isToday) cls += " today";
+
+  var html = '<div class="' + cls + '">';
+  html += '<div class="card-head" onclick="toggleCard(\'' + escA(key) + '\')">';
+  html += '<div class="card-meta">' + s.date + ' · ' + s.day + ' · W' + s.week + ' · ' + esc(s.phase);
+  if (s.id) html += ' · ' + s.id;
+  html += '</div>';
+  html += '<div class="card-title">' + esc(s.type) + '</div>';
+  if (s.duration && s.duration !== "—") {
+    html += '<div class="card-dur">' + esc(s.duration) + '</div>';
+  }
+  html += '<div class="badges">';
+  if (s.carbDay && s.carbDay !== "—") {
+    html += '<span class="badge ' + carbClass + '">' + esc(s.carbDay) + '</span>';
+  }
+  if (status) html += '<span class="badge ' + status + '">' + status + '</span>';
+  html += '</div>';
+  html += '</div>';
+
+  if (expanded) html += detailHtml(s);
+  html += '</div>';
+  return html;
+}
+
+function detailHtml(s) {
+  var r = getRes(s);
+  var key = sKey(s);
+  var status = r.status || "";
+
+  var html = '<div class="detail">';
+  if (s.detail) html += secHtml("Session", s.detail);
+  if (s.target && s.target !== "—") html += secHtml("Target", s.target);
+  if (s.pre && s.pre !== "—") html += secHtml("Pre-fuel", s.pre);
+  if (s.during && s.during !== "—") html += secHtml("During", s.during);
+  if (s.post && s.post !== "—") html += secHtml("Post-fuel", s.post);
+  if (s.cfStatus) html += secHtml("CrossFit", s.cfStatus);
+
+  if (!isRest(s)) {
+    html += '<div class="log">';
+    html += '<div class="log-h">Log result</div>';
+
+    if (r.achilles !== undefined && r.achilles !== null && r.achilles !== "" && Number(r.achilles) >= 4) {
+      html += '<div class="warn"><strong>Achilles ≥4</strong> — swap next run for Bike/Row (Z2). Eccentric calf protocol. Flag in chat.</div>';
+    }
+
+    html += '<div class="st-btns">';
+    var sts = ["done","modified","skipped"];
+    for (var i = 0; i < sts.length; i++) {
+      var st = sts[i];
+      var active = (status === st) ? "active " + st : "";
+      var lbl = st.charAt(0).toUpperCase() + st.slice(1);
+      html += '<button class="st-btn ' + active + '" onclick="setStatus(\'' + escA(key) + '\',\'' + st + '\')">' + lbl + '</button>';
+    }
+    html += '</div>';
+
+    if (isRun(s)) {
+      html += '<div class="row">';
+      html += inp("Distance (km)", "distance", "number", r.distance, "0.01", "", key);
+      html += inp("Time", "time", "text", r.time, "", "1:30:00", key);
+      html += '</div>';
+      html += '<div class="row">';
+      html += inp("Avg pace", "pace", "text", r.pace, "", "6:00", key);
+      html += inp("Avg HR", "hr", "number", r.hr, "", "", key);
+      html += '</div>';
+      if (needsEle(s)) {
+        html += '<div class="row">';
+        html += inp("Elevation (m)", "elevation", "number", r.elevation, "", "", key);
+        html += '<div></div>';
+        html += '</div>';
+      }
+      if (needsSplits(s)) {
+        html += '<div class="field" style="margin-bottom: 8px;">';
+        html += '<label>Splits (e.g. 1:28,1:27)</label>';
+        html += '<input type="text" value="' + escA(r.splits || "") + '" oninput="updRes(\'' + escA(key) + '\',\'splits\',this.value)" />';
+        html += '</div>';
+      }
+    } else if (isCF(s)) {
+      html += '<div class="field" style="margin-bottom: 8px;">';
+      html += '<label>WOD / Exercises</label>';
+      html += '<textarea oninput="updRes(\'' + escA(key) + '\',\'wod\',this.value)" placeholder="e.g. 5RM Back Squat + AMRAP 12...">' + esc(r.wod || "") + '</textarea>';
+      html += '</div>';
+      html += '<div class="field" style="margin-bottom: 8px;">';
+      html += '<label>Result</label>';
+      html += '<textarea oninput="updRes(\'' + escA(key) + '\',\'wodResult\',this.value)" placeholder="e.g. 5RM @ 110 kg">' + esc(r.wodResult || "") + '</textarea>';
+      html += '</div>';
+    }
+
+    html += '<div class="row">';
+    html += inp("Achilles 0–10", "achilles", "number", r.achilles, "", "", key);
+    html += inp("Feel 1–10", "feel", "number", r.feel, "", "", key);
+    html += '</div>';
+
+    html += '<div class="field">';
+    html += '<label>Notes</label>';
+    html += '<textarea oninput="updRes(\'' + escA(key) + '\',\'notes\',this.value)" placeholder="terrain, weather, anything off...">' + esc(r.notes || "") + '</textarea>';
+    html += '</div>';
+
+    html += '</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function secHtml(label, text) {
+  return '<div class="det-sec"><div class="det-label">' + label + '</div><div class="det-txt">' + esc(text) + '</div></div>';
+}
+
+function inp(label, field, type, value, step, ph, key) {
+  var v = (value !== undefined && value !== null) ? value : "";
+  var stepAttr = step ? ' step="' + step + '"' : '';
+  var phAttr = ph ? ' placeholder="' + ph + '"' : '';
+  var inputmode = (type === "number") ? "decimal" : "text";
+  var h = '<div class="field">';
+  h += '<label>' + label + '</label>';
+  h += '<input type="' + type + '" value="' + escA(String(v)) + '"' + stepAttr + phAttr + ' inputmode="' + inputmode + '" oninput="updRes(\'' + escA(key) + '\',\'' + field + '\',this.value)" />';
+  h += '</div>';
+  return h;
+}
+
+function dailyHtml(date) {
+  var log = STATE.dayLogs[date] || {};
+  var dk = "day:" + date;
+  var h = '<div class="daily">';
+  h += '<h3>Daily check-in · ' + date + '</h3>';
+  h += '<div class="row">';
+  h += inp("Sleep (h)", "sleep", "number", log.sleep, "0.5", "", dk);
+  h += inp("RHR", "rhr", "number", log.rhr, "", "", dk);
+  h += '</div>';
+  h += '<div class="row">';
+  h += inp("HRV", "hrv", "number", log.hrv, "", "", dk);
+  h += inp("Stress 1–10", "stress", "number", log.stress, "", "", dk);
+  h += '</div>';
+  h += '</div>';
+  return h;
+}
+
+function renderToday() {
+  var today = todayStr();
+  var todays = SESSIONS.filter(function(s) { return s.date === today; });
+  var html = "";
+  if (todays.length === 0) {
+    html += '<div class="empty">No session scheduled today.</div>';
+  } else {
+    for (var i = 0; i < todays.length; i++) html += cardHtml(todays[i], true);
+  }
+  html += dailyHtml(today);
+  var upcoming = SESSIONS.filter(function(s) {
+    return parseD(s.date) > parseD(today);
+  }).slice(0, 3);
+  if (upcoming.length > 0) {
+    html += '<div class="section-label">Coming up</div>';
+    for (var j = 0; j < upcoming.length; j++) html += cardHtml(upcoming[j], false);
+  }
+  document.getElementById("tab-today").innerHTML = html;
+}
+
+function renderPlan() {
+  var html = '<div class="filters">';
+  html += '<select onchange="STATE.filterWeek=this.value; renderPlan();">';
+  html += '<option value="all">All weeks</option>';
+  for (var w = 1; w <= 16; w++) {
+    var sel = (STATE.filterWeek === String(w)) ? " selected" : "";
+    html += '<option value="' + w + '"' + sel + '>Week ' + w + '</option>';
+  }
+  html += '</select>';
+  html += '<select onchange="STATE.filterPhase=this.value; renderPlan();">';
+  html += '<option value="all">All phases</option>';
+  var phases = ["Base","Build","Specific","Taper"];
+  for (var p = 0; p < phases.length; p++) {
+    var ps = (STATE.filterPhase === phases[p]) ? " selected" : "";
+    html += '<option value="' + phases[p] + '"' + ps + '>' + phases[p] + '</option>';
+  }
+  html += '</select></div>';
+
+  var filtered = SESSIONS.slice();
+  if (STATE.filterWeek !== "all") {
+    filtered = filtered.filter(function(s) { return String(s.week) === STATE.filterWeek; });
+  }
+  if (STATE.filterPhase !== "all") {
+    filtered = filtered.filter(function(s) { return s.phase === STATE.filterPhase; });
+  }
+
+  var currentWeek = null;
+  for (var i = 0; i < filtered.length; i++) {
+    var s = filtered[i];
+    if (s.week !== currentWeek) {
+      currentWeek = s.week;
+      html += '<div class="section-label">Week ' + s.week + ' · ' + s.phase + '</div>';
+    }
+    html += cardHtml(s, false);
+  }
+  if (filtered.length === 0) html += '<div class="empty">No matches.</div>';
+  document.getElementById("tab-plan").innerHTML = html;
+}
+
+function renderStats() {
+  var today = parseD(todayStr());
+  var allTotal = SESSIONS.filter(function(s) { return !isRest(s); });
+  var doneTotal = allTotal.filter(function(s) {
+    return (STATE.results[sKey(s)] || {}).status === "done";
+  });
+
+  var wkStart = new Date(today.getTime());
+  wkStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+  var wkEnd = new Date(wkStart.getTime());
+  wkEnd.setDate(wkStart.getDate() + 6);
+  var wkSess = SESSIONS.filter(function(s) {
+    var d = parseD(s.date);
+    return d >= wkStart && d <= wkEnd && isRun(s);
+  });
+  var wkPlanned = 0, wkDone = 0;
+  for (var i = 0; i < wkSess.length; i++) {
+    wkPlanned += extractKm(wkSess[i].duration);
+    var r = STATE.results[sKey(wkSess[i])] || {};
+    if (r.status === "done" && r.distance) wkDone += Number(r.distance);
+  }
+
+  var achilles = [];
+  for (var k = 13; k >= 0; k--) {
+    var d = new Date(today.getTime());
+    d.setDate(today.getDate() - k);
+    var ds = pad(d.getDate()) + "." + pad(d.getMonth()+1) + "." + d.getFullYear();
+    var max = null;
+    var daySess = SESSIONS.filter(function(s) { return s.date === ds; });
+    for (var m = 0; m < daySess.length; m++) {
+      var rr = STATE.results[sKey(daySess[m])] || {};
+      if (rr.achilles !== undefined && rr.achilles !== null && rr.achilles !== "") {
+        var v = Number(rr.achilles);
+        if (max === null || v > max) max = v;
+      }
+    }
+    achilles.push({date: ds, value: max});
+  }
+
+  var volume = [];
+  for (var wk = 1; wk <= 16; wk++) {
+    var ws = SESSIONS.filter(function(s) { return s.week === wk && isRun(s); });
+    var planned = 0, actual = 0;
+    for (var x = 0; x < ws.length; x++) {
+      planned += extractKm(ws[x].duration);
+      var rrr = STATE.results[sKey(ws[x])] || {};
+      if (rrr.status === "done" && rrr.distance) actual += Number(rrr.distance);
+    }
+    volume.push({week: wk, planned: planned, actual: actual});
+  }
+  var maxVol = 50;
+  for (var y = 0; y < volume.length; y++) {
+    if (volume[y].planned > maxVol) maxVol = volume[y].planned;
+    if (volume[y].actual > maxVol) maxVol = volume[y].actual;
+  }
+
+  var pct = Math.round((doneTotal.length / allTotal.length) * 100);
+  var html = '<div class="stat-grid">';
+  html += '<div class="stat"><div class="stat-label">Days to race</div><div class="stat-val">' + daysToRace() + '</div><div class="stat-sub">13.09.2026</div></div>';
+  html += '<div class="stat"><div class="stat-label">Sessions</div><div class="stat-val">' + doneTotal.length + '/' + allTotal.length + '</div><div class="bar-bg"><div class="bar-fg" style="width:' + pct + '%"></div></div></div>';
+  html += '<div class="stat"><div class="stat-label">Week planned</div><div class="stat-val">' + wkPlanned.toFixed(0) + ' km</div><div class="stat-sub">' + wkSess.length + ' runs</div></div>';
+  html += '<div class="stat"><div class="stat-label">Week done</div><div class="stat-val">' + wkDone.toFixed(1) + ' km</div><div class="stat-sub">' + (wkPlanned > 0 ? Math.round(wkDone/wkPlanned*100) : 0) + '% of plan</div></div>';
+  html += '</div>';
+
+  html += '<div class="chart">';
+  html += '<div class="chart-h">Achilles · last 14 days</div>';
+  html += '<div class="bars">';
+  for (var a = 0; a < achilles.length; a++) {
+    var ah = achilles[a];
+    if (ah.value === null) {
+      html += '<div style="height: 2px;"></div>';
+    } else {
+      var hPx = Math.max(2, (ah.value / 10) * 70);
+      var cls = ah.value >= 4 ? "high" : (ah.value >= 2 ? "mid" : "low");
+      html += '<div class="' + cls + '" style="height: ' + hPx + 'px;"></div>';
+    }
+  }
+  html += '</div>';
+  html += '<div class="x-labels"><span>' + achilles[0].date.split(".").slice(0,2).join(".") + '</span><span>Today</span></div>';
+  html += '<div class="legend">';
+  html += '<span><span class="dot" style="background:#34c759"></span>0–1</span>';
+  html += '<span><span class="dot" style="background:#ffcc00"></span>2–3</span>';
+  html += '<span><span class="dot" style="background:#ff3b30"></span>4+</span>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<div class="chart">';
+  html += '<div class="chart-h">Weekly run volume</div>';
+  html += '<div class="vol-bars">';
+  for (var b = 0; b < volume.length; b++) {
+    var v = volume[b];
+    var hPlan = (v.planned / maxVol) * 80;
+    var hAct = (v.actual / maxVol) * 80;
+    html += '<div class="col">';
+    html += '<div class="planned" style="height: ' + Math.max(2, hPlan) + 'px;"></div>';
+    html += '<div class="actual" style="height: ' + Math.max(0, hAct) + 'px;"></div>';
+    html += '</div>';
+  }
+  html += '</div>';
+  html += '<div class="x-labels"><span>W1</span><span>W8</span><span>W16</span></div>';
+  html += '<div class="legend">';
+  html += '<span><span class="dot" style="background:#e5e5ea"></span>Planned</span>';
+  html += '<span><span class="dot" style="background:#007aff"></span>Done</span>';
+  html += '</div>';
+  html += '</div>';
+
+  html += '<button class="btn btn-sec" onclick="fetchFromServer()">Refresh from cloud</button>';
+  html += '<button class="btn btn-pri" onclick="exportData()">Copy all data for review</button>';
+  html += '<div class="help">Paste into chat every 4 weeks for plan review.</div>';
+  html += '<button class="btn btn-dan" onclick="resetData()">Reset all tracking data</button>';
+
+  document.getElementById("tab-stats").innerHTML = html;
+}
+
+function toggleCard(key) {
+  STATE.expanded[key] = !STATE.expanded[key];
+  renderActive();
+}
+
+function setStatus(key, st) {
+  if (!STATE.results[key]) STATE.results[key] = {};
+  STATE.results[key].status = st;
+  STATE.results[key].updatedAt = new Date().toISOString();
+  saveCache();
+  renderActive();
+  queueAndSync({
+    type: "result",
+    key: key,
+    data: STATE.results[key]
+  });
+}
+
+function updRes(key, field, val) {
+  if (key.indexOf("day:") === 0) {
+    var date = key.substring(4);
+    if (!STATE.dayLogs[date]) STATE.dayLogs[date] = {};
+    STATE.dayLogs[date][field] = val ? Number(val) : null;
+    STATE.dayLogs[date].updatedAt = new Date().toISOString();
+    saveCache();
+    queueAndSync({
+      type: "dayLog",
+      key: date,
+      data: STATE.dayLogs[date]
+    });
+    return;
+  }
+  if (!STATE.results[key]) STATE.results[key] = {};
+  var numFields = ["distance","hr","elevation","achilles","feel"];
+  if (numFields.indexOf(field) >= 0) {
+    STATE.results[key][field] = val ? Number(val) : null;
+  } else {
+    STATE.results[key][field] = val;
+  }
+  STATE.results[key].updatedAt = new Date().toISOString();
+  saveCache();
+  queueAndSync({
+    type: "result",
+    key: key,
+    data: STATE.results[key]
+  });
+  if (field === "achilles") renderActive();
+}
+
+function exportData() {
+  var out = "=== TRAIL TRACKER EXPORT ===\n";
+  out += "Date: " + new Date().toISOString() + "\n\n";
+  var done = SESSIONS.filter(function(s) {
+    return (STATE.results[sKey(s)] || {}).status;
+  });
+  out += "--- Sessions logged: " + done.length + " ---\n\n";
+  for (var i = 0; i < done.length; i++) {
+    var s = done[i];
+    var r = STATE.results[sKey(s)];
+    out += "Session " + (s.id || "") + " | " + s.date + " | " + s.type + " | " + r.status + "\n";
+    out += "  Planned: " + s.duration + " | " + s.target + "\n";
+    if (r.distance) out += "  Distance: " + r.distance + " km\n";
+    if (r.time) out += "  Time: " + r.time + "\n";
+    if (r.pace) out += "  Pace: " + r.pace + "/km\n";
+    if (r.hr) out += "  HR: " + r.hr + " bpm\n";
+    if (r.elevation) out += "  Elevation: " + r.elevation + " m\n";
+    if (r.splits) out += "  Splits: " + r.splits + "\n";
+    if (r.wod) out += "  WOD: " + r.wod + "\n";
+    if (r.wodResult) out += "  WOD result: " + r.wodResult + "\n";
+    if (r.achilles !== undefined && r.achilles !== null) out += "  Achilles: " + r.achilles + "/10\n";
+    if (r.feel !== undefined && r.feel !== null) out += "  Feel: " + r.feel + "/10\n";
+    if (r.notes) out += "  Notes: " + r.notes + "\n";
+    out += "\n";
+  }
+  var dayKeys = [];
+  for (var dk in STATE.dayLogs) {
+    var l = STATE.dayLogs[dk];
+    if (l.sleep || l.rhr || l.hrv || l.stress) dayKeys.push(dk);
+  }
+  dayKeys.sort(function(a,b) { return parseD(a).getTime() - parseD(b).getTime(); });
+  if (dayKeys.length) {
+    out += "--- Daily check-ins ---\n\n";
+    for (var j = 0; j < dayKeys.length; j++) {
+      var d = dayKeys[j];
+      var ll = STATE.dayLogs[d];
+      out += d + ": sleep=" + (ll.sleep || "-") + "h rhr=" + (ll.rhr || "-") + " hrv=" + (ll.hrv || "-") + " stress=" + (ll.stress || "-") + "/10\n";
+    }
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(out).then(function() {
+      alert("Copied to clipboard.");
+    }, function() {
+      showFallback(out);
+    });
+  } else {
+    showFallback(out);
+  }
+}
+function showFallback(text) {
+  var w = window.open("", "_blank");
+  if (w) {
+    w.document.write('<pre style="font-family: monospace; padding: 16px; white-space: pre-wrap; word-break: break-word;">' + text.replace(/</g, "&lt;") + '</pre>');
+  } else {
+    prompt("Copy below:", text);
+  }
+}
+function resetData() {
+  if (!confirm("Reset ALL tracking data on cloud + local?")) return;
+  STATE.results = {};
+  STATE.dayLogs = {};
+  STATE.expanded = {};
+  STATE.queue = [];
+  saveCache();
+  setSyncState("syncing");
+  pushToServer({type: "reset"})
+    .then(function() { setSyncState("synced"); renderActive(); })
+    .catch(function() { setSyncState("error"); renderActive(); });
+}
+
+// ---------- Init ----------
+loadCache();
+document.getElementById("sub").textContent = "Hochrhön · 13.09.2026 · " + daysToRace() + " days to race";
+renderToday();
+renderPlan();
+renderStats();
+// Initial fetch from server (will overwrite local cache if server has data)
+fetchFromServer();
+
+// Auto-sync queue when coming back online
+window.addEventListener("online", function() { flushQueue(); });
+</script>
+
+</body>
+</html>
