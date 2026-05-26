@@ -107,6 +107,21 @@ body {
   margin-bottom: 2px;
 }
 .card-dur { font-size: 13px; color: #636366; }
+.card-result {
+  font-size: 13px;
+  color: #1c1c1e;
+  font-weight: 600;
+  margin-top: 6px;
+  padding: 4px 8px;
+  background: #f0f9ff;
+  border-radius: 6px;
+  display: inline-block;
+}
+.card-result-extra {
+  font-size: 11px;
+  color: #636366;
+  margin-top: 4px;
+}
 .badges { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
 .badge {
   font-size: 10px;
@@ -372,6 +387,45 @@ body {
   color: #8e8e93;
 }
 
+.combo-chart { width: 100%; }
+.hr-source {
+  font-size: 12px;
+  color: #636366;
+  margin-bottom: 10px;
+}
+.hr-zones { display: flex; flex-direction: column; gap: 6px; }
+.hr-zone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+.hr-zone-bar {
+  width: 4px;
+  align-self: stretch;
+  border-radius: 2px;
+}
+.hr-zone-info { flex: 1; min-width: 0; }
+.hr-zone-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1c1c1e;
+  line-height: 1.2;
+}
+.hr-zone-desc {
+  font-size: 11px;
+  color: #8e8e93;
+  margin-top: 2px;
+}
+.hr-zone-range {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c1c1e;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .tab-content { display: none; }
 .tab-content.active { display: block; }
 </style>
@@ -647,6 +701,24 @@ function cardHtml(s, autoExpand) {
   html += '<div class="card-title">' + esc(s.type) + '</div>';
   if (s.duration && s.duration !== "—") {
     html += '<div class="card-dur">' + esc(s.duration) + '</div>';
+  }
+  // Show result summary if logged
+  if (r && (r.status || r.distance || r.time || r.pace || r.hr)) {
+    var parts = [];
+    if (r.distance) parts.push(r.distance + " km");
+    if (r.time) parts.push(r.time);
+    if (r.pace) parts.push(r.pace + "/km");
+    if (r.hr) parts.push(r.hr + " bpm");
+    if (r.elevation) parts.push(r.elevation + " m");
+    if (parts.length > 0) {
+      html += '<div class="card-result">' + parts.join(" · ") + '</div>';
+    }
+    var extras = [];
+    if (r.achilles !== undefined && r.achilles !== null && r.achilles !== "") extras.push("Ach " + r.achilles + "/10");
+    if (r.feel !== undefined && r.feel !== null && r.feel !== "") extras.push("Feel " + r.feel + "/10");
+    if (extras.length > 0) {
+      html += '<div class="card-result-extra">' + extras.join(" · ") + '</div>';
+    }
   }
   html += '<div class="badges">';
   if (s.carbDay && s.carbDay !== "—") {
@@ -938,6 +1010,110 @@ function renderStats() {
   html += '</div>';
   html += '</div>';
 
+  // Sleep + HRV combined chart (last 14 days)
+  var sleepHrv = [];
+  for (var sh = 13; sh >= 0; sh--) {
+    var sdd = new Date(today.getTime());
+    sdd.setDate(today.getDate() - sh);
+    var sds = pad(sdd.getDate()) + "." + pad(sdd.getMonth()+1) + "." + sdd.getFullYear();
+    var dl = STATE.dayLogs[sds] || {};
+    sleepHrv.push({
+      date: sds,
+      sleep: (dl.sleep !== undefined && dl.sleep !== null) ? Number(dl.sleep) : null,
+      hrv: (dl.hrv !== undefined && dl.hrv !== null) ? Number(dl.hrv) : null
+    });
+  }
+  // Compute scales
+  var maxSleep = 10;
+  var minHrv = 999, maxHrv = 0, hasHrv = false;
+  for (var sh2 = 0; sh2 < sleepHrv.length; sh2++) {
+    if (sleepHrv[sh2].sleep !== null && sleepHrv[sh2].sleep > maxSleep) maxSleep = sleepHrv[sh2].sleep;
+    if (sleepHrv[sh2].hrv !== null) {
+      hasHrv = true;
+      if (sleepHrv[sh2].hrv < minHrv) minHrv = sleepHrv[sh2].hrv;
+      if (sleepHrv[sh2].hrv > maxHrv) maxHrv = sleepHrv[sh2].hrv;
+    }
+  }
+  if (!hasHrv) { minHrv = 30; maxHrv = 100; }
+  if (maxHrv === minHrv) { maxHrv = minHrv + 20; }
+  var hrvRange = maxHrv - minHrv;
+  var paddedMin = Math.max(0, minHrv - hrvRange * 0.15);
+  var paddedMax = maxHrv + hrvRange * 0.15;
+  var paddedRange = paddedMax - paddedMin;
+
+  html += '<div class="chart">';
+  html += '<div class="chart-h">Sleep &amp; HRV · last 14 days</div>';
+  html += '<div class="combo-chart">';
+  // Build SVG overlay for HRV line + sleep bars
+  var chartH = 90, chartW = 100; // percentages
+  var n = sleepHrv.length;
+  var barW = 100 / n;
+  html += '<svg viewBox="0 0 ' + n * 10 + ' 100" preserveAspectRatio="none" style="width:100%; height:' + chartH + 'px; display:block; overflow:visible;">';
+  // Sleep bars (background layer)
+  for (var sh3 = 0; sh3 < n; sh3++) {
+    var d = sleepHrv[sh3];
+    if (d.sleep !== null) {
+      var bh = (d.sleep / maxSleep) * 90;
+      var by = 100 - bh;
+      var bx = sh3 * 10 + 1.2;
+      var bw = 7.6;
+      html += '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" fill="#cfe2ff" rx="0.8"></rect>';
+    }
+  }
+  // HRV line (top layer)
+  if (hasHrv) {
+    var pts = [];
+    for (var sh4 = 0; sh4 < n; sh4++) {
+      var dd = sleepHrv[sh4];
+      if (dd.hrv !== null) {
+        var px = sh4 * 10 + 5;
+        var py = 100 - ((dd.hrv - paddedMin) / paddedRange) * 90 - 5;
+        pts.push({x: px, y: py, hrv: dd.hrv});
+      }
+    }
+    // Draw line segments connecting consecutive points
+    for (var p = 1; p < pts.length; p++) {
+      html += '<line x1="' + pts[p-1].x + '" y1="' + pts[p-1].y + '" x2="' + pts[p].x + '" y2="' + pts[p].y + '" stroke="#ff3b30" stroke-width="0.8" stroke-linecap="round"></line>';
+    }
+    for (var p2 = 0; p2 < pts.length; p2++) {
+      html += '<circle cx="' + pts[p2].x + '" cy="' + pts[p2].y + '" r="1.2" fill="#ff3b30"></circle>';
+    }
+  }
+  html += '</svg>';
+  html += '</div>';
+  html += '<div class="x-labels"><span>' + sleepHrv[0].date.split(".").slice(0,2).join(".") + '</span><span>Today</span></div>';
+  html += '<div class="legend">';
+  html += '<span><span class="dot" style="background:#cfe2ff"></span>Sleep (h, 0–' + maxSleep.toFixed(0) + ')</span>';
+  if (hasHrv) {
+    html += '<span><span class="dot" style="background:#ff3b30; border-radius:50%; width:8px; height:8px;"></span>HRV (' + Math.round(paddedMin) + '–' + Math.round(paddedMax) + ')</span>';
+  } else {
+    html += '<span style="color:#8e8e93">No HRV data yet</span>';
+  }
+  html += '</div>';
+  html += '</div>';
+
+  // Heart rate zones (computed from logged tempo/test sessions)
+  var hrZones = computeHRZones();
+  html += '<div class="chart">';
+  html += '<div class="chart-h">Heart rate zones</div>';
+  html += '<div class="hr-source">Source: ' + hrZones.source + ' &middot; LT-HR ' + hrZones.lt + ' bpm</div>';
+  html += '<div class="hr-zones">';
+  var zoneDefs = hrZones.zones;
+  for (var z = 0; z < zoneDefs.length; z++) {
+    var zd = zoneDefs[z];
+    html += '<div class="hr-zone">';
+    html += '<div class="hr-zone-bar" style="background:' + zd.color + '"></div>';
+    html += '<div class="hr-zone-info">';
+    html += '<div class="hr-zone-name">' + zd.name + '</div>';
+    html += '<div class="hr-zone-desc">' + zd.desc + '</div>';
+    html += '</div>';
+    html += '<div class="hr-zone-range">' + zd.range + '</div>';
+    html += '</div>';
+  }
+  html += '</div>';
+  html += '<div class="help" style="text-align:left; margin-top: 8px;">Method: Friel-style % of LT-HR. Recomputes from your Tempo / Test / Threshold sessions automatically.</div>';
+  html += '</div>';
+
   html += '<button class="btn btn-sec" onclick="fetchFromServer()">Refresh from cloud</button>';
   html += '<button class="btn btn-pri" onclick="exportData()">Copy all data for review</button>';
   html += '<div class="help">Paste into chat every 4 weeks for plan review.</div>';
@@ -993,6 +1169,55 @@ function updRes(key, field, val) {
     data: STATE.results[key]
   });
   if (field === "achilles") renderActive();
+}
+
+function computeHRZones() {
+  // Collect avg HR from Tempo/Test/Threshold/Race-pace sessions
+  var ltCandidates = [];
+  for (var i = 0; i < SESSIONS.length; i++) {
+    var s = SESSIONS[i];
+    var t = s.type.toLowerCase();
+    var isQuality = t.indexOf("tempo") >= 0 || t.indexOf("test") >= 0
+      || t.indexOf("threshold") >= 0 || t.indexOf("race-pace") >= 0
+      || t.indexOf("hill tempo") >= 0;
+    if (!isQuality) continue;
+    var r = STATE.results[sKey(s)] || {};
+    if (r.status === "done" && r.hr) {
+      ltCandidates.push({hr: Number(r.hr), date: s.date});
+    }
+  }
+  // Sort by date desc, take most recent 3 (more recent = more current fitness)
+  ltCandidates.sort(function(a, b) {
+    return parseD(b.date).getTime() - parseD(a.date).getTime();
+  });
+  var ltHr, source;
+  if (ltCandidates.length === 0) {
+    ltHr = 166; // Garmin baseline
+    source = "Garmin baseline (no Tempo/Test sessions logged yet)";
+  } else if (ltCandidates.length < 3) {
+    var sum = 0;
+    for (var c = 0; c < ltCandidates.length; c++) sum += ltCandidates[c].hr;
+    ltHr = Math.round(sum / ltCandidates.length);
+    source = ltCandidates.length + " logged Tempo/Test session" + (ltCandidates.length > 1 ? "s" : "");
+  } else {
+    var recent = ltCandidates.slice(0, 3);
+    var sum2 = 0;
+    for (var c2 = 0; c2 < recent.length; c2++) sum2 += recent[c2].hr;
+    ltHr = Math.round(sum2 / 3);
+    source = "Last 3 Tempo/Test sessions";
+  }
+  // Friel zones as % of LT-HR
+  function rnd(pct) { return Math.round(ltHr * pct / 100); }
+  var zones = [
+    {name: "Z1 Recovery", desc: "Active recovery, very easy", range: "<" + rnd(81) + " bpm", color: "#c7e9c0"},
+    {name: "Z2 Aerobic", desc: "Easy runs, long runs", range: rnd(81) + "–" + rnd(89) + " bpm", color: "#74c476"},
+    {name: "Z3 Tempo", desc: "Steady state, marathon pace", range: rnd(90) + "–" + rnd(93) + " bpm", color: "#fed976"},
+    {name: "Z4 Sub-threshold", desc: "Hard but sustainable", range: rnd(94) + "–" + rnd(99) + " bpm", color: "#fd8d3c"},
+    {name: "Z5a Threshold", desc: "Lactate threshold", range: rnd(100) + "–" + rnd(102) + " bpm", color: "#fc4e2a"},
+    {name: "Z5b Aerobic cap.", desc: "VO2 max efforts", range: rnd(103) + "–" + rnd(106) + " bpm", color: "#e31a1c"},
+    {name: "Z5c Anaerobic", desc: "Short max efforts", range: ">" + rnd(106) + " bpm", color: "#bd0026"}
+  ];
+  return {lt: ltHr, source: source, zones: zones};
 }
 
 function exportData() {
